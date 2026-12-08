@@ -83,13 +83,10 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           test "$version" = "$(node -p "require('./package.json').version")"
           node scripts/writeLatestYml.cjs out "$version"
-          # Bridge for 0.1.21 and older, which look for latest-linux.yml / latest-mac.yml. Drop after 0.1.22.
-          cp out/latest.yml out/latest-linux.yml
-          cp out/latest.yml out/latest-mac.yml
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$version" --notes "" out/*.exe out/*.AppImage out/*.dmg out/latest*.yml
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$version" --notes "" out/*.exe out/*.AppImage out/*.dmg out/latest.yml
