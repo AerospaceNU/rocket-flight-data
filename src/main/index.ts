@@ -691,6 +691,24 @@ function initAutoUpdater(mainWindow: BrowserWindow) {
 
   autoUpdater.on('update-available', async (info) => {
     logMain('updater:update-available', { version: info.version });
+    if (process.platform === 'darwin') {
+      // The macOS build is only ad-hoc signed, and Squirrel.Mac refuses to install unsigned updates,
+      // so send the user to the release page to download the new .dmg instead.
+      const { response: macResponse } = await dialog.showMessageBox(mainWindow, {
+        type: 'info',
+        buttons: ['Open download page', 'Later'],
+        defaultId: 0,
+        cancelId: 1,
+        title: 'Update available',
+        message: `Rocket Flight Data ${info.version} is available.`,
+        detail: 'Download the new .dmg from the GitHub release and replace the app in Applications.'
+      });
+      manualUpdateCheck = false;
+      if (macResponse === 0) {
+        void shell.openExternal(`https://github.com/AerospaceNU/rocket-flight-data/releases/tag/v${info.version}`);
+      }
+      return;
+    }
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: 'info',
       buttons: ['Download', 'Later'],

@@ -13,6 +13,7 @@
     "dist": "npm run bundle:git && electron-vite build && electron-builder",
     "dist:installer": "npm run bundle:git && electron-vite build && electron-builder --win nsis",
     "dist:linux": "npm run bundle:git && electron-vite build && electron-builder --linux AppImage",
+    "dist:mac": "npm run bundle:git && electron-vite build && electron-builder --mac",
     "release": "npm run bundle:git && electron-vite build && electron-builder --publish always"
   },
   "build": {
@@ -54,6 +55,28 @@
         }
       ],
       "category": "Science"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "build/icon-mac.png",
+      "identity": "-",
+      "notarize": false
     },
     "nsis": {
       "oneClick": false,
