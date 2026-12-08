@@ -4,5 +4,5 @@ motor,K1800
 flight_date,2026-11-21
 rocket_name,Carby V4
 peak_altitude_m,1235.16
-peak_velocity_ms,188.65
-peak_acceleration_mss,146.32
+peak_velocity_ms,190.52
+peak_acceleration_mss,146.75
