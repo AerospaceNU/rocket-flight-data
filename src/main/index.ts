@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import updaterPkg from 'electron-updater';
+import githubProviderPkg from 'electron-updater/out/providers/GitHubProvider';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -677,6 +678,17 @@ async function syncRemoteFlightData(mainWindow: BrowserWindow, repositoryDirecto
 // electron-updater is CommonJS; destructure from the default import so the
 // named binding resolves correctly under the bundler.
 const { autoUpdater } = updaterPkg;
+const { GitHubProvider } = githubProviderPkg;
+
+// Every platform reads the release's single combined latest.yml (CI writes it with all installers listed),
+// instead of electron-updater's per-platform latest-linux.yml / latest-mac.yml.
+type GitHubProviderArgs = ConstructorParameters<typeof GitHubProvider>;
+class CombinedFileGitHubProvider extends GitHubProvider {
+  constructor(options: object, updater: GitHubProviderArgs[1], runtimeOptions: GitHubProviderArgs[2]) {
+    super({ ...options, provider: 'github' } as GitHubProviderArgs[0], updater, runtimeOptions);
+  }
+}
+(CombinedFileGitHubProvider.prototype as unknown as { getChannelFilePrefix: () => string }).getChannelFilePrefix = () => '';
 
 let autoUpdaterInitialized = false;
 let manualUpdateCheck = false;
@@ -686,6 +698,13 @@ function initAutoUpdater(mainWindow: BrowserWindow) {
     return;
   }
   autoUpdaterInitialized = true;
+  autoUpdater.setFeedURL({
+    provider: 'custom',
+    updateProvider: CombinedFileGitHubProvider,
+    owner: 'AerospaceNU',
+    repo: 'rocket-flight-data',
+    releaseType: 'release'
+  });
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
 

@@ -1,6 +1,6 @@
 {
   "name": "rocket-flight-data",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Desktop app for rocket flight data exploration.",
   "main": "dist-electron/main/index.js",
   "scripts": {
@@ -14,7 +14,7 @@
     "dist:installer": "npm run bundle:git && electron-vite build && electron-builder --win nsis",
     "dist:linux": "npm run bundle:git && electron-vite build && electron-builder --linux AppImage",
     "dist:mac": "npm run bundle:git && electron-vite build && electron-builder --mac",
-    "release": "npm run bundle:git && electron-vite build && electron-builder --publish always"
+    "release": "npm run bundle:git && electron-vite build && electron-builder --publish never"
   },
   "build": {
     "appId": "com.rocket-flight-data.app",
@@ -54,6 +54,7 @@
           ]
         }
       ],
+      "artifactName": "Rocket-Flight-Data-${version}.${ext}",
       "category": "Science"
     },
     "mac": {
@@ -64,21 +65,19 @@
             "arm64",
             "x64"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
         }
       ],
+      "artifactName": "Rocket-Flight-Data-${version}-${arch}.${ext}",
       "category": "public.app-category.education",
       "icon": "build/icon-mac.png",
       "identity": "-",
       "notarize": false
     },
+    "dmg": {
+      "writeUpdateInfo": false
+    },
     "nsis": {
+      "artifactName": "Rocket-Flight-Data-Setup-${version}.${ext}",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

@@ -1,16 +1,14 @@
 name: Release
 
-# Builds the Windows installer, Linux AppImage and macOS .dmg/.zip, then publishes
-# them with auto-updater metadata to a GitHub Release when a version tag is pushed.
-# Run it by hand (Actions > Release > Run workflow) to build without publishing:
-# the installers are then attached to the run as downloadable artifacts.
+# Builds the Windows installer, Linux AppImage and macOS .dmg on each OS, then (for a version tag)
+# one job writes a single combined latest.yml for the auto-updater and publishes everything
+# to a GitHub Release. Run it by hand (Actions > Release > Run workflow) to build without
+# publishing: the installers are then attached to the run as downloadable artifacts.
 #
 # To cut a release:
 #   1. Bump "version" in package.json (must match the tag, e.g. 0.1.1)
 #   2. Commit + push
 #   3. git tag v0.1.1 && git push origin v0.1.1
-# electron-builder publishes a GitHub Release named for the package.json version;
-# the auto-updater reads the uploaded latest*.yml metadata from that release.
 
 on:
   push:
@@ -22,12 +20,9 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     strategy:
       fail-fast: false
-      # Publish jobs share one GitHub Release, so keep them serial to avoid
-      # competing draft/create operations.
-      max-parallel: 1
       matrix:
         os:
           - windows-latest
@@ -56,19 +51,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build and publish
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          # electron-builder reads GH_TOKEN for the GitHub publish provider.
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
         run: npm run release
 
-      - name: Build only (manual run)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: npm run bundle:git && npx electron-vite build && npx electron-builder --publish never
-
-      - name: Upload installers (manual run)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+      - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
           name: installers-${{ runner.os }}
@@ -76,5 +62,34 @@ jobs:
             release/*.exe
             release/*.AppImage
             release/*.dmg
-            release/*.zip
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Write latest.yml
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(node -p "require('./package.json').version")"
+          node scripts/writeLatestYml.cjs out "$version"
+          # Bridge for 0.1.21 and older, which look for latest-linux.yml / latest-mac.yml. Drop after 0.1.22.
+          cp out/latest.yml out/latest-linux.yml
+          cp out/latest.yml out/latest-mac.yml
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$version" --notes "" out/*.exe out/*.AppImage out/*.dmg out/latest*.yml
