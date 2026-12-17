@@ -28,3 +28,5 @@ end_timestamp_ms,11546607
 packet_count_ground_station_gps,3142
 source_fingerprint,v2:2023-03-18 11-17-42 GroundStationDataInterface_parsed good-crc doctored.txt:17184207
 flight_notes,Refried Beans (Ryan's cert) FCB V0 downlink. Doctored: only the 'crc: Bad' packet lines were removed from Drive file Ground station data/03-18-2023_11-17-42/GroundStationDataInterface_parsed.txt (same filter as the earlier SillyGoose conversion).
+flight_end_time_s,4867
+peak_window_s,..4867

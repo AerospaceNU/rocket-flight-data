@@ -26,3 +26,4 @@ FIRST_STAGE_BURNOUT,0
 CONFIGURATION_VERSION,1
 source_fingerprint,v2:2026-11-21 V2 Mini Carby ridealong post reboot.txt:11391518
 flight_start_time_s,-5.2
+peak_window_s,-5.2..
