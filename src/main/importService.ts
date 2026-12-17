@@ -443,7 +443,7 @@ const METRIC_ATTRIBUTE_KEYS = [
 // Records which manual flight window (if any) the cached peaks were computed for.
 const PEAK_WINDOW_ATTRIBUTE = 'peak_window_s';
 
-const DERIVED_ATTRIBUTE_KEYS = [
+export const DERIVED_ATTRIBUTE_KEYS = [
   ...METRIC_ATTRIBUTE_KEYS,
   PEAK_WINDOW_ATTRIBUTE,
   'has_gps_data',

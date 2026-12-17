@@ -29,6 +29,7 @@ import {
   saveFlightAttributes,
   saveImport,
   saveImportedDatasetAttributes,
+  DERIVED_ATTRIBUTE_KEYS,
   type SaveImportRequest
 } from './importService';
 
@@ -349,14 +350,19 @@ function parseGitStatus(output: string): GitDataChange[] {
   return changes;
 }
 
-async function isSourceFingerprintOnlyChange(repositoryRoot: string, change: GitDataChange) {
+/**
+ * True when an attributes.csv edit only touches values the app derives from the data file (peaks, row count,
+ * source_fingerprint, ...). Those are recomputed on the next read, so the edit can be dropped instead of
+ * blocking a pull or being submitted.
+ */
+async function isDerivedAttributesOnlyChange(repositoryRoot: string, change: GitDataChange) {
   if (!change.path.endsWith('/attributes.csv') || change.status.includes('?') || change.status.includes('A')) {
     return false;
   }
 
   const [unstagedDiff, stagedDiff] = await Promise.all([
-    runGitCommand(['diff', '--unified=0', '--', change.path], repositoryRoot),
-    runGitCommand(['diff', '--cached', '--unified=0', '--', change.path], repositoryRoot)
+    runGitCommand(['diff', '--ignore-cr-at-eol', '--unified=0', '--', change.path], repositoryRoot),
+    runGitCommand(['diff', '--cached', '--ignore-cr-at-eol', '--unified=0', '--', change.path], repositoryRoot)
   ]);
   const changedLines = `${unstagedDiff.stdout}\n${stagedDiff.stdout}`
     .split(/\r?\n/)
@@ -368,8 +374,8 @@ async function isSourceFingerprintOnlyChange(repositoryRoot: string, change: Git
     );
 
   return (
-    changedLines.length > 0 &&
-    changedLines.every((line) => line.slice(1).startsWith('source_fingerprint,'))
+    // No lines left once CR is ignored means a line-ending-only edit, which is also safe to restore.
+    changedLines.every((line) => DERIVED_ATTRIBUTE_KEYS.some((key) => line.slice(1).startsWith(`${key},`)))
   );
 }
 
@@ -437,18 +443,16 @@ export async function previewGitDataSubmit(): Promise<GitDataSubmitPreview> {
   const credentialManagerVersion = await gitCredentialManagerVersion(repositoryRoot);
   const warnings: string[] = [];
   const rawChanges = parseGitStatus(status.stdout);
-  const sourceFingerprintOnlyFlags = await Promise.all(
-    rawChanges.map((change) => isSourceFingerprintOnlyChange(repositoryRoot, change))
+  const derivedOnlyFlags = await Promise.all(
+    rawChanges.map((change) => isDerivedAttributesOnlyChange(repositoryRoot, change))
   );
-  const ignoredSourceFingerprintOnlyCount = sourceFingerprintOnlyFlags.filter(Boolean).length;
+  const ignoredDerivedOnlyCount = derivedOnlyFlags.filter(Boolean).length;
 
   if (!credentialManagerVersion) {
     warnings.push('Git Credential Manager was not detected. GitHub may prompt for authentication outside the app.');
   }
-  if (ignoredSourceFingerprintOnlyCount > 0) {
-    warnings.push(
-      `Ignored ${ignoredSourceFingerprintOnlyCount} source_fingerprint-only attribute change(s).`
-    );
+  if (ignoredDerivedOnlyCount > 0) {
+    warnings.push(`Ignored ${ignoredDerivedOnlyCount} attribute change(s) that only update app-computed values.`);
   }
 
   return {
@@ -461,7 +465,7 @@ export async function previewGitDataSubmit(): Promise<GitDataSubmitPreview> {
     remoteUrl: remoteUrl.stdout.trim(),
     gitVersion: gitVersion.stdout.trim(),
     credentialManagerVersion,
-    changes: rawChanges.filter((_change, index) => !sourceFingerprintOnlyFlags[index]),
+    changes: rawChanges.filter((_change, index) => !derivedOnlyFlags[index]),
     warnings
   };
 }
@@ -556,26 +560,65 @@ async function downloadRemoteFlightDataToChosenLocation(mainWindow: BrowserWindo
   await syncRemoteFlightData(mainWindow, resolveRepositoryDownloadTarget(result.filePaths[0]));
 }
 
-/**
- * Restores attributes.csv files whose only change is the app-regenerated source_fingerprint line. Older builds
- * rewrote it on every Windows (CRLF) checkout, and those edits make `git pull --ff-only` abort whenever an
- * incoming commit touches the same file. The value is recomputed on the next read, so nothing is lost.
- */
-async function discardSourceFingerprintOnlyChanges(repositoryDirectory: string) {
-  const status = await runGitCommand(['status', '--porcelain=v1', '-z'], repositoryDirectory);
-  const changes = parseGitStatus(status.stdout);
-  const flags = await Promise.all(changes.map((change) => isSourceFingerprintOnlyChange(repositoryDirectory, change)));
-  const paths = changes.filter((_, index) => flags[index]).map((change) => change.path);
-
+async function restoreFromHead(repositoryDirectory: string, paths: string[]) {
   for (let index = 0; index < paths.length; index += 100) {
     await runGitCommand(['checkout', 'HEAD', '--', ...paths.slice(index, index + 100)], repositoryDirectory);
   }
-  if (paths.length) logMain('git:discarded-source-fingerprint-changes', { count: paths.length });
-  return paths.length;
+}
+
+/**
+ * Turns off core.autocrlf for this repository (Git for Windows and the bundled MinGit default it on) and, the
+ * first time, re-checks-out the tracked files that are CRLF on disk but LF in git and have no other edits. With
+ * CRLF checkouts every data file is larger than its committed blob, so the size-based source_fingerprint changes,
+ * the app rewrites attributes.csv, and that edit later blocks `git pull`.
+ */
+async function useCommittedLineEndings(repositoryDirectory: string) {
+  const current = await runGitCommand(['config', '--local', '--get', 'core.autocrlf'], repositoryDirectory).catch(
+    () => ({ stdout: '' })
+  );
+  if (current.stdout.trim() === 'false') return;
+  await runGitCommand(['config', 'core.autocrlf', 'false'], repositoryDirectory);
+
+  const [eol, staged, edited] = await Promise.all([
+    runGitCommand(['ls-files', '--eol', '-z'], repositoryDirectory),
+    runGitCommand(['diff', '--cached', '--name-only', '-z'], repositoryDirectory),
+    // --numstat (unlike --name-only) leaves out files whose only change is line endings.
+    runGitCommand(['diff', '--ignore-cr-at-eol', '--numstat', '-z'], repositoryDirectory)
+  ]);
+  const editedPaths = edited.stdout
+    .split('\0')
+    .filter(Boolean)
+    .map((entry) => entry.split('\t').slice(2).join('\t'));
+  const keep = new Set([...staged.stdout.split('\0'), ...editedPaths].filter(Boolean).map(normalizeGitPath));
+  const crlfOnly = eol.stdout
+    .split('\0')
+    .filter((entry) => /^i\/lf\s+w\/crlf\s/.test(entry))
+    .map((entry) => normalizeGitPath(entry.slice(entry.indexOf('\t') + 1)))
+    .filter((filePath) => !keep.has(filePath));
+
+  // Git skips files whose cached stat data still matches, so remove them first to force a fresh LF checkout.
+  for (const filePath of crlfOnly) fs.rmSync(path.join(repositoryDirectory, filePath), { force: true });
+  await restoreFromHead(repositoryDirectory, crlfOnly);
+  logMain('git:checked-out-committed-line-endings', { count: crlfOnly.length });
+}
+
+/**
+ * Restores attributes.csv files whose only changes are app-derived values. Those edits make
+ * `git pull --ff-only` abort whenever an incoming commit touches the same file, and they are recomputed on the
+ * next read, so nothing is lost.
+ */
+async function discardDerivedAttributeChanges(repositoryDirectory: string) {
+  const status = await runGitCommand(['status', '--porcelain=v1', '-z'], repositoryDirectory);
+  const changes = parseGitStatus(status.stdout);
+  const flags = await Promise.all(changes.map((change) => isDerivedAttributesOnlyChange(repositoryDirectory, change)));
+  const paths = changes.filter((_, index) => flags[index]).map((change) => change.path);
+  await restoreFromHead(repositoryDirectory, paths);
+  if (paths.length) logMain('git:discarded-derived-attribute-changes', { count: paths.length });
 }
 
 async function syncExistingRepository(mainWindow: BrowserWindow, repositoryDirectory: string) {
-  await discardSourceFingerprintOnlyChanges(repositoryDirectory);
+  await useCommittedLineEndings(repositoryDirectory);
+  await discardDerivedAttributeChanges(repositoryDirectory);
   const currentBranch = (await runGitCommand(['branch', '--show-current'], repositoryDirectory)).stdout.trim();
 
   if (currentBranch && currentBranch !== REMOTE_FLIGHT_DATA_BRANCH) {
@@ -633,6 +676,8 @@ async function cloneRemoteRepository(mainWindow: BrowserWindow, repositoryDirect
   await runGitCommand(
     [
       'clone',
+      '--config',
+      'core.autocrlf=false',
       '--branch',
       REMOTE_FLIGHT_DATA_BRANCH,
       REMOTE_FLIGHT_DATA_REPO,
