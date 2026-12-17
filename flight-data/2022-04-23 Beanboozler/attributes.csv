@@ -1,0 +1,8 @@
+key,value
+flight_date,2022-04-23
+rocket_name,Beanboozler
+flight_location,CRMRC
+motor,I140-SK
+peak_altitude_m,777.87
+peak_velocity_ms,155.99
+peak_acceleration_mss,533.36

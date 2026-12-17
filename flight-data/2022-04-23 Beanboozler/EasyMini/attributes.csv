@@ -1,0 +1,16 @@
+key,value
+altimeter_name,EasyMini
+altimeter_note,
+importer_id,easymini
+imported_at,2026-12-17T19:10:43.459Z
+row_count,1971
+peak_altitude_m,758.90
+peak_velocity_ms,103.82
+peak_acceleration_mss,58.70
+has_gps_data,false
+parser_cache_version,5
+version,6
+serial,8069
+flight,2
+source_format,AltOS CSV
+source_fingerprint,v2:beanboozler easymini 8069.csv:205129

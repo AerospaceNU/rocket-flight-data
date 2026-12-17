@@ -1,0 +1,12 @@
+key,value
+altimeter_name,FCB
+altimeter_note,FCBV0
+importer_id,fcb
+imported_at,2026-12-17T19:10:43.363Z
+row_count,6125
+peak_altitude_m,777.87
+peak_velocity_ms,155.99
+peak_acceleration_mss,533.36
+has_gps_data,false
+parser_cache_version,5
+source_fingerprint,v2:beanboozler-4-24-2022-output-post.csv:4680164
