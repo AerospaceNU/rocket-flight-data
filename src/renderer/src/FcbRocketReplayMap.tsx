@@ -430,6 +430,8 @@ export function FcbRocketReplayMap({ eventMarkers, isActive, samples }: FcbRocke
           pickable: false,
           getPosition: (point) => [point.longitude, point.latitude, point.height],
           getText: (point) => point.label,
+          // Default atlas is ASCII only; labels contain e.g. '·' and flight names.
+          characterSet: 'auto',
           getColor: [244, 247, 251, 240],
           getSize: 12,
           sizeUnits: 'pixels',

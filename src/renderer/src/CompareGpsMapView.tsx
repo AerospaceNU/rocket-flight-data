@@ -183,6 +183,8 @@ export function CompareGpsMapView({ isActive, mode, tracks }: CompareGpsMapViewP
             mode === 'map3d' ? point.height : 0
           ],
           getText: (point) => point.label,
+          // Default atlas is ASCII only; labels contain e.g. '·' and flight names.
+          characterSet: 'auto',
           getColor: [244, 247, 251, 240],
           getSize: 12,
           sizeUnits: 'pixels',
