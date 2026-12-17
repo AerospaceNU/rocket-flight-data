@@ -1,6 +1,8 @@
 import type { EventProfile } from './types';
 
-// Generic "flightState" column (e.g. SillyGoose firmware).
+// Generic "flightState" column (e.g. SillyGoose firmware). Codes are FlightState_e in
+// AerospaceNU/nuli-avionics-flight-software platformio_nuli_avionics_flight_software/src/Avionics.h
+// @ 3bce3e506e99a6a9bac83e4735f891f2cb7d5542.
 export const FLIGHT_STATE_NAMES: Record<number, string> = {
   0: 'PRE_FLIGHT',
   1: 'ASCENT',
