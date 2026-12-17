@@ -101,11 +101,13 @@ hand in that altimeter's `attributes.csv`:
 | `flight_start_time_s` | Launch time. The timeline is shifted so this is t = 0. |
 | `flight_end_time_s` | Landing time. The "Flight Window" view ends 20 s after it. |
 
-Both are seconds since the first sample of the log, i.e. the viewer's time
-axis before it shifts launch to t = 0 (turn **Auto-detect** off and **Full
-Data** on to see it). Once `flight_start_time_s` is set, the landing time is
-simply `flight_start_time_s` + the landing time shown on the plot. Either key
-may be set alone.
+Both are seconds since the first sample of the log: the log's own time column
+minus its first value, read in seconds the way the viewer reads it with
+**Auto-detect** on (so a `timestamp_s` column that really holds milliseconds is
+scaled). That is the viewer's time axis before it moves launch to t = 0, so a
+time read off the plot is plotted time + the raw launch time. Once
+`flight_start_time_s` is set, the landing time is simply `flight_start_time_s`
++ the landing time shown on the plot. Either key may be set alone.
 Peak altitude, velocity and acceleration are then computed only from samples
 inside the window, and the cached peaks refresh when the window changes. The
 raw log file is never modified.
