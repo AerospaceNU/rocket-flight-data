@@ -90,6 +90,26 @@ Same convention as SillyGoose, with `SeriousGoose` before the hardware revision.
 2026-10-31 SeriousGoose V1 Airbreaks Rocket ridealong.bin
 ```
 
+## Manual flight window
+
+Some logs record far more than the flight (a ground-station capture that keeps
+running after landing, a board left on for an hour). You can mark the flight by
+hand in that altimeter's `attributes.csv`:
+
+| Key | Meaning |
+| --- | --- |
+| `flight_start_time_s` | Launch time. The timeline is shifted so this is t = 0. |
+| `flight_end_time_s` | Landing time. The "Flight Window" view ends 20 s after it. |
+
+Both are seconds since the first sample of the log, i.e. the viewer's time
+axis before it shifts launch to t = 0 (turn **Auto-detect** off and **Full
+Data** on to see it). Once `flight_start_time_s` is set, the landing time is
+simply `flight_start_time_s` + the landing time shown on the plot. Either key
+may be set alone.
+Peak altitude, velocity and acceleration are then computed only from samples
+inside the window, and the cached peaks refresh when the window changes. The
+raw log file is never modified.
+
 ## Non-SillyGoose files
 
 Logs from other altimeters (PerfectFlite Stratologger, AltusMetrum EasyMini, etc.) are kept under their original filenames so the source device is obvious. They live alongside the SillyGoose logs in the same flight-day directory.

@@ -1,5 +1,7 @@
 import { access, copyFile, mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { flightWindowKey, hasFlightWindow, isInFlightWindow, readFlightWindow, type FlightWindow } from '../shared/flightWindow';
+import { buildTimeValues } from '../shared/timeAxis';
 import {
   getAltimeterDefinition,
   getImporterById,
@@ -438,8 +440,12 @@ const METRIC_ATTRIBUTE_KEYS = [
   'peak_acceleration_mss'
 ] as const;
 
+// Records which manual flight window (if any) the cached peaks were computed for.
+const PEAK_WINDOW_ATTRIBUTE = 'peak_window_s';
+
 const DERIVED_ATTRIBUTE_KEYS = [
   ...METRIC_ATTRIBUTE_KEYS,
+  PEAK_WINDOW_ATTRIBUTE,
   'has_gps_data',
   'parser_cache_version',
   'source_fingerprint'
@@ -498,9 +504,12 @@ function hasFreshDerivedAttributes(attributes: Record<string, string>, sourceFin
   );
 }
 
+// Complete also means the cached peaks were computed for the current manual flight window.
 function hasCompleteDerivedAttributes(attributes: Record<string, string>) {
+  const windowKey = flightWindowKey(readFlightWindow((key) => attributes[key]));
   return (
     attributes.parser_cache_version === PARSE_CACHE_VERSION &&
+    (attributes[PEAK_WINDOW_ATTRIBUTE] ?? '') === windowKey &&
     metricsFromAttributes(attributes).rowCount !== undefined &&
     parseBooleanAttribute(attributes.has_gps_data) !== null
   );
@@ -567,11 +576,22 @@ async function matchesSourceFingerprintIgnoringLineEndings(
   return true;
 }
 
+// Rows inside the manual flight window, on the same time axis the viewer uses.
+// Without a window (or a time column) every row counts.
+function rowsInFlightWindow(headers: string[], rows: string[][], window: FlightWindow): string[][] {
+  if (!hasFlightWindow(window)) return rows;
+  const times = buildTimeValues(headers, rows);
+  if (!times) return rows;
+  return rows.filter((_, index) => isInFlightWindow(times[index], window));
+}
+
 function computeMetricsFromParsed(
   parsed: { headers: string[]; rows: string[][] },
-  mapping: StandardColumnMapping | null
+  mapping: StandardColumnMapping | null,
+  window: FlightWindow = { start: null, end: null }
 ): CachedMetrics {
-  const peaks = computeStandardPeaks(mapping, parsed.headers, parsed.rows);
+  const peakRows = rowsInFlightWindow(parsed.headers, parsed.rows, window);
+  const peaks = computeStandardPeaks(mapping, parsed.headers, peakRows);
   return {
     rowCount: parsed.rows.length,
     ...peaks
@@ -699,7 +719,8 @@ async function resolveDerivedData(
     };
   }
 
-  const metrics = computeMetricsFromParsed(parsed, mapping);
+  const window = readFlightWindow((key) => attributes[key]);
+  const metrics = computeMetricsFromParsed(parsed, mapping, window);
   const hasGpsData = datasetHasGpsHeaders(parsed.headers, parsed.rows);
 
   const nextAttributes = { ...attributes };
@@ -718,6 +739,12 @@ async function resolveDerivedData(
     nextAttributes.peak_acceleration_mss = metrics.peakAccelerationMss.toFixed(2);
   } else {
     delete nextAttributes.peak_acceleration_mss;
+  }
+  const windowKey = flightWindowKey(window);
+  if (windowKey) {
+    nextAttributes[PEAK_WINDOW_ATTRIBUTE] = windowKey;
+  } else {
+    delete nextAttributes[PEAK_WINDOW_ATTRIBUTE];
   }
   nextAttributes.has_gps_data = hasGpsData ? 'true' : 'false';
   nextAttributes.parser_cache_version = PARSE_CACHE_VERSION;

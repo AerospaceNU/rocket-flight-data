@@ -7,6 +7,7 @@ import {
   type AutoDetectOptions
 } from './core';
 import { getEventProfile } from './profiles';
+import { readFlightWindow, type FlightWindow } from '../../../shared/flightWindow';
 
 // State-name maps now live with their per-altimeter profiles; re-export for
 // any callers that still reference them by their historic location.
@@ -43,7 +44,7 @@ export type RelativeFlightTimeline = {
 
 const MAX_EVENT_MARKERS = 200;
 const CONTINUITY_LOST_DEBOUNCE_SECONDS = 2;
-export const FLIGHT_START_TIME_ATTRIBUTE = 'flight_start_time_s';
+export { FLIGHT_START_TIME_ATTRIBUTE, FLIGHT_END_TIME_ATTRIBUTE } from '../../../shared/flightWindow';
 
 function getDatasetAttribute(dataset: ImportedDataset, key: string) {
   const direct = dataset.attributes.find(
@@ -59,12 +60,13 @@ function getDatasetAttribute(dataset: ImportedDataset, key: string) {
   )?.[1];
 }
 
-function getManualFlightStartTime(dataset: ImportedDataset): number | null {
-  const value = getDatasetAttribute(dataset, FLIGHT_START_TIME_ATTRIBUTE);
-  if (value === undefined) return null;
+/** Manual flight window from the altimeter's attributes (see src/shared/flightWindow.ts). */
+export function getManualFlightWindow(dataset: ImportedDataset): FlightWindow {
+  return readFlightWindow((key) => getDatasetAttribute(dataset, key));
+}
 
-  const parsed = parseNumber(value);
-  return parsed !== null ? parsed : null;
+function getManualFlightStartTime(dataset: ImportedDataset): number | null {
+  return getManualFlightWindow(dataset).start;
 }
 
 export function getImporterId(dataset: ImportedDataset) {
@@ -444,6 +446,11 @@ export function buildEventMarkers(
     }
   }
 
+  const manualEndTime = getManualFlightWindow(dataset).end;
+  if (manualEndTime !== null) {
+    flightEndTime = manualEndTime;
+  }
+
   const sortedEvents = events
     .sort((left, right) => left.time - right.time)
     .slice(0, MAX_EVENT_MARKERS);
@@ -509,7 +516,7 @@ export function buildRelativeFlightTimeline(
           flightStartTime:
             rawEventData.launchTime !== null ? rawEventData.flightStartTime - launchOffset : 0,
           flightEndTime:
-            rawEventData.launchTime !== null
+            rawEventData.launchTime !== null || getManualFlightWindow(dataset).end !== null
               ? rawEventData.flightEndTime - launchOffset
               : (rawXValues[rawXValues.length - 1] ?? launchOffset) - launchOffset
         };
