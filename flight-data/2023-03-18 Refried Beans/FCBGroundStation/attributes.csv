@@ -1,0 +1,30 @@
+key,value
+altimeter_name,FCBGroundStation
+altimeter_note,
+importer_id,fcbgroundstation
+imported_at,2026-12-17T19:28:57.139Z
+row_count,11206
+peak_altitude_m,380.85
+peak_velocity_ms,86.28
+peak_acceleration_mss,71.21
+has_gps_data,true
+parser_cache_version,5
+source_format,FCB Ground Station parsed log
+time_units,ms
+altitude_units,m
+velocity_units,m/s
+acceleration_units,m/s^2
+run_start,2023-03-18 11:17:42
+source_file_count,1
+packet_counts,"{""Ground Station GPS"":3142,""Orientation"":11056,""Position Data"":10609,""Pyro Info"":2089,""Alt Info & Cfg"":1707}"
+valid_gps_rows,10609
+sanitized_source,true
+bad_rows_removed,0
+bad_gps_values_blanked,0
+bad_numeric_values_blanked,0
+bad_state_values_blanked,0
+start_timestamp_ms,6098809
+end_timestamp_ms,11546607
+packet_count_ground_station_gps,3142
+source_fingerprint,v2:2023-03-18 11-17-42 GroundStationDataInterface_parsed good-crc doctored.txt:17184207
+flight_notes,Refried Beans (Ryan's cert) FCB V0 downlink. Doctored: only the 'crc: Bad' packet lines were removed from Drive file Ground station data/03-18-2023_11-17-42/GroundStationDataInterface_parsed.txt (same filter as the earlier SillyGoose conversion).
