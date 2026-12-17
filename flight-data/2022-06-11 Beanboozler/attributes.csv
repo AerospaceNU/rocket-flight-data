@@ -2,7 +2,7 @@ key,value
 flight_date,2022-06-11
 rocket_name,Beanboozler
 flight_location,LDRS
-motor,unknown
+motor,L265
 peak_altitude_m,5429.36
 peak_velocity_ms,328.86
 peak_acceleration_mss,111.26

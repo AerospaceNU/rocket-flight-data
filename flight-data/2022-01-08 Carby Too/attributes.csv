@@ -1,7 +1,7 @@
 key,value
-flight_date,2022-08-01
-rocket_name,Carby Two
-flight_location,LDRS
+flight_date,2022-01-08
+rocket_name,Carby Too
+flight_location,MDRA
 motor,unknown
 peak_altitude_m,1157.32
 peak_velocity_ms,766.16

@@ -5,3 +5,4 @@ flight_location,CRMRC
 peak_altitude_m,761.58
 peak_velocity_ms,162.38
 peak_acceleration_mss,92.94
+motor,J425

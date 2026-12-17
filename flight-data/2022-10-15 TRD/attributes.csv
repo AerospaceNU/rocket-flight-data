@@ -2,7 +2,7 @@ key,value
 flight_date,2022-10-15
 rocket_name,TRD
 flight_location,CRMRC
-motor,unknown
+motor,K1440
 peak_altitude_m,587.66
 peak_velocity_ms,120.13
 peak_acceleration_mss,211.38
