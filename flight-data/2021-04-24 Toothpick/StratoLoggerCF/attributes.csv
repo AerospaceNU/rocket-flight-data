@@ -1,0 +1,26 @@
+key,value
+altimeter_name,StratoLoggerCF
+altimeter_note,
+importer_id,stratologgercf
+imported_at,2026-12-17T19:10:40.373Z
+row_count,656
+peak_altitude_m,241.71
+peak_velocity_ms,277.06
+has_gps_data,false
+parser_cache_version,5
+product,PerfectFlite SLCF
+firmware,1.0
+software,1.16
+serial_number,4377
+apogee,786' AGL
+ground_elevation,139' MSL
+numsamps,656
+flight_number,18
+main_setting,530' AGL
+apogee_delay,0 Seconds
+drogue_at,8.50 Seconds
+main_at,11.90 Seconds
+max_drogue_current,0 Amps
+max_main_current,2 Amps
+comments,
+source_fingerprint,v2:toothpick_strat_04_25_2021.pf2:19232
