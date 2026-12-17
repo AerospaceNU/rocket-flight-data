@@ -11,6 +11,12 @@ async function main() {
   const tmp = await mkdtemp(path.join(tmpdir(), 'rfd-verify-'));
   try {
     await cp(path.join('flight-data', FLIGHT), path.join(tmp, FLIGHT), { recursive: true });
+    // Baseline derived values come from the fixture itself, so adding another
+    // altimeter to this flight (which raises its peaks) does not break the check.
+    const baseline = Object.fromEntries(
+      (await readFile(path.join(tmp, FLIGHT, 'attributes.csv'), 'utf8'))
+        .split(/\r?\n/).filter(Boolean).slice(1).map((line) => line.split(','))
+    );
 
     await saveFlightAttributes(tmp, FLIGHT, [
       { key: 'motor', value: 'TESTMOTOR' },
@@ -47,14 +53,14 @@ async function main() {
     const checks = [
       ['motor updated on disk', record.motor === 'TESTMOTOR'],
       ['location updated on disk', record.flight_location === 'TESTLOC'],
-      ['peak_altitude_m preserved', record.peak_altitude_m === '354.42'],
-      ['peak_velocity_ms preserved', record.peak_velocity_ms === '72.14'],
-      ['flight_date preserved', record.flight_date === '2022-04-23'],
+      ['peak_altitude_m preserved', record.peak_altitude_m === baseline.peak_altitude_m],
+      ['peak_velocity_ms preserved', record.peak_velocity_ms === baseline.peak_velocity_ms],
+      ['flight_date preserved', record.flight_date === baseline.flight_date],
       ['readFlightAttributes round-trip', motor === 'TESTMOTOR'],
       ['custom attribute added', afterAdd.rocket_diameter_mm === '98'],
-      ['peaks preserved after add', afterAdd.peak_altitude_m === '354.42'],
+      ['peaks preserved after add', afterAdd.peak_altitude_m === baseline.peak_altitude_m],
       ['custom attribute deleted', afterDelete.rocket_diameter_mm === undefined],
-      ['peaks preserved after delete', afterDelete.peak_altitude_m === '354.42']
+      ['peaks preserved after delete', afterDelete.peak_altitude_m === baseline.peak_altitude_m]
     ] as const;
 
     let ok = true;
