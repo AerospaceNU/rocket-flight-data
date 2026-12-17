@@ -146,6 +146,9 @@ export function schedulePlotRedraw(plotly: PlotlyApi, plotElement: HTMLElement) 
 
   firstFrame = requestAnimationFrame(() => {
     secondFrame = requestAnimationFrame(() => {
+      // The plot may have been purged or unmounted in the meantime (e.g. the
+      // compare view after "Unselect All"); relayout on it throws.
+      if (!plotElement.isConnected || !(plotElement as PlotElement)._fullLayout) return;
       void plotly.relayout?.(plotElement, { autosize: true });
       void plotly.Plots?.resize?.(plotElement);
       void plotly.redraw?.(plotElement);
