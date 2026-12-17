@@ -1,0 +1,16 @@
+key,value
+altimeter_name,EasyMini
+altimeter_note,
+importer_id,easymini
+imported_at,2026-12-17T19:10:44.122Z
+row_count,2299
+peak_altitude_m,2088.53
+peak_velocity_ms,288.53
+peak_acceleration_mss,176.12
+has_gps_data,false
+parser_cache_version,5
+version,6
+serial,8069
+flight,5
+source_format,AltOS CSV
+source_fingerprint,v2:2022-10-16-serial-8069-flight-0005.csv:239241
