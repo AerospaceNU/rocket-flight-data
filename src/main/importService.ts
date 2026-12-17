@@ -943,7 +943,12 @@ export async function saveFlightAttributes(
   // edit / delete); the derived keys (date/name/peaks) are preserved from the
   // existing file since the editor doesn't surface them.
   const existing = await readFlightAttributesRecord(outputDirectory, flightDirectoryName);
+  // Keep the file's usual order (date, name, editable keys, peaks) so a save
+  // doesn't reshuffle lines and produce noisy diffs.
   const next: Record<string, string> = {};
+  for (const key of ['flight_date', 'rocket_name']) {
+    if (existing[key] !== undefined) next[key] = existing[key];
+  }
   for (const attribute of attributes) {
     const key = attribute.key.trim();
     if (key && !PROTECTED_FLIGHT_ATTRIBUTE_KEYS.has(key)) {
@@ -951,7 +956,7 @@ export async function saveFlightAttributes(
     }
   }
   for (const key of PROTECTED_FLIGHT_ATTRIBUTE_KEYS) {
-    if (existing[key] !== undefined) next[key] = existing[key];
+    if (existing[key] !== undefined && next[key] === undefined) next[key] = existing[key];
   }
   await writeFlightAttributesRecord(outputDirectory, flightDirectoryName, next);
   return listFlights(outputDirectory);
