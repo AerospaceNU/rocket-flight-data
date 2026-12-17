@@ -6,7 +6,7 @@ import {
   parseNumber,
   type AutoDetectOptions
 } from './core';
-import { getEventProfile } from './profiles';
+import { getEventProfile, readStateSequence, resolveStateProfile } from './profiles';
 import { readFlightWindow, type FlightWindow } from '../../../shared/flightWindow';
 
 // State-name maps now live with their per-altimeter profiles; re-export for
@@ -271,13 +271,18 @@ export function buildEventMarkers(
   }, {});
   const importerId = attributes.importer_id ?? '';
   const profile = getEventProfile(importerId);
-  const stateProfile = profile?.state ?? null;
   // Unreliable state columns (e.g. ground-station relay with spurious PostFlight
   // transitions) are only trusted when auto-detect is off; with auto-detect on we
   // ignore them and let altitude-based estimation find launch/end instead.
   const useStateColumn =
-    stateProfile !== null && (!profile?.unreliableStates || !autoDetectEnabled(options));
-  const stateIndex = useStateColumn ? getColumnIndex(dataset.headers, stateProfile.stateColumn) : null;
+    Boolean(profile?.state) && (!profile?.unreliableStates || !autoDetectEnabled(options));
+  const stateIndex =
+    useStateColumn && profile?.state ? getColumnIndex(dataset.headers, profile.state.stateColumn) : null;
+  // Older firmware may number the states differently: pick the map that fits this log.
+  const stateProfile =
+    stateIndex !== null
+      ? resolveStateProfile(profile, readStateSequence(dataset.rows, stateIndex))
+      : profile?.state ?? null;
   const stateNameIndex = getColumnIndex(dataset.headers, 'state_name');
   const drogueFiredIndex = getColumnIndex(dataset.headers, 'drogueFired');
   const mainFiredIndex = getColumnIndex(dataset.headers, 'mainFired');

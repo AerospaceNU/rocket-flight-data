@@ -22,11 +22,23 @@ export type StateEventProfile = {
    * e.g. radio contact lost under the main), the flight runs to the last sample instead of the last event.
    */
   isInFlightState?: (state: number) => boolean;
+  /** Where the state codes come from (firmware file and commit). */
+  source?: string;
+  /** States a log starts in before launch. Used with flightTransitions to pick a state map. */
+  initialStates?: number[];
+  /** Normal flight transitions [from, to] in this firmware's state machine. */
+  flightTransitions?: Array<[number, number]>;
 };
 
 export type EventProfile = {
   /** State-machine config, or undefined for altimeters with no state column. */
   state?: StateEventProfile;
+  /**
+   * State maps from older firmware that wrote the same column with different codes. For each
+   * log, the map whose state machine best explains the recorded states is used (see
+   * resolveStateProfile). Ties go to `state`.
+   */
+  stateVariants?: StateEventProfile[];
   /** True when the file starts at launch with no useful pre-flight samples. */
   launchAtStart?: boolean;
   /**

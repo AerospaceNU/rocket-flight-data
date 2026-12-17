@@ -7,6 +7,7 @@ export type { EventProfile, StateEventProfile } from './types';
 export { FLIGHT_STATE_NAMES } from './flightState';
 export { EASYMINI_STATE_NAMES } from './easymini';
 export { FCB_STATE_NAMES } from './fcb';
+export { readStateSequence, resolveStateProfile } from './resolve';
 
 // Maps importer_id -> event profile. Importers without an entry have no state
 // column and produce only altitude/attribute-derived events.
