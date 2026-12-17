@@ -1,0 +1,11 @@
+key,value
+altimeter_name,FCB
+altimeter_note,FCBV0
+importer_id,fcb
+imported_at,2026-12-17T19:10:42.505Z
+row_count,4705
+peak_altitude_m,579.01
+peak_velocity_ms,137.70
+has_gps_data,true
+parser_cache_version,5
+source_fingerprint,v2:super-guppy-4-2-output-post.csv:3675594
