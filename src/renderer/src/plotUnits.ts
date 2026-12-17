@@ -23,7 +23,20 @@ export function seriesDisplayLabel(
   displayUnits: DisplayUnitSystem
 ) {
   const unit = displayUnitLabel(columnUnits[header], displayUnits);
-  return unit ? `${label} (${unit})` : label;
+  if (!unit) return label;
+  // Values are converted to the display unit, so a unit baked into the column
+  // name (altitudeFt, velocityMS, altitude_m) would contradict the shown unit.
+  const baseLabel = label.endsWith(header)
+    ? label.slice(0, label.length - header.length) + stripHeaderUnitSuffix(header)
+    : label;
+  return `${baseLabel} (${unit})`;
+}
+
+function stripHeaderUnitSuffix(header: string) {
+  const stripped = header
+    .replace(/(?<=[a-z])(?:FtS|Ft|MSS|MS|M)$/, '')
+    .replace(/(?<=[a-z0-9])_(?:m_s2|m_s|ft_s|m|ft)$/, '');
+  return stripped || header;
 }
 
 export function yAxisTitleForSeries(
