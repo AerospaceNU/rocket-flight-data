@@ -1,0 +1,26 @@
+key,value
+altimeter_name,StratoLoggerCF
+altimeter_note,Primary
+importer_id,stratologgercf
+imported_at,2026-12-17T19:10:36.676Z
+row_count,2072
+peak_altitude_m,1321.00
+peak_velocity_ms,152.70
+has_gps_data,false
+parser_cache_version,5
+product,PerfectFlite SLCF
+firmware,1.0
+software,1.16
+serial_number,4154
+apogee,4319' AGL
+ground_elevation,-10' MSL
+numsamps,2072
+flight_number,4
+main_setting,400' AGL
+apogee_delay,1 Seconds
+drogue_at,18.80 Seconds
+main_at,77.55 Seconds
+max_drogue_current,4 Amps
+max_main_current,1 Amps
+comments,
+source_fingerprint,v2:Parachute Test Rocket 4-8-17.pf2:63205

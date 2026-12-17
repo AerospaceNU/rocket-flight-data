@@ -1,0 +1,26 @@
+key,value
+altimeter_name,StratoLoggerCF
+altimeter_note,Backup
+importer_id,stratologgercf
+imported_at,2026-12-17T19:10:36.623Z
+row_count,2192
+peak_altitude_m,1362.15
+peak_velocity_ms,155.45
+has_gps_data,false
+parser_cache_version,5
+product,PerfectFlite SLCF
+firmware,1.0
+software,1.16
+serial_number,4006
+apogee,4346' AGL
+ground_elevation,-14' MSL
+numsamps,2192
+flight_number,3
+main_setting,500' AGL
+apogee_delay,1 Seconds
+drogue_at,18.65 Seconds
+main_at,88.65 Seconds
+max_drogue_current,3 Amps
+max_main_current,0 Amps
+comments,
+source_fingerprint,v2:Blue Tube Booster Backup 4-8-17.pf2:67260
