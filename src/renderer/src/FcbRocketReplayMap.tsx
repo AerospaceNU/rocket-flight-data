@@ -5,6 +5,7 @@ import { PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
 import { OBJLoader } from '@loaders.gl/obj';
 import { SATELLITE_STYLE, type GpsEventMarker, type GpsMapPoint } from './GpsMapView';
+import { collectWebglContexts, releaseWebglContexts } from './webglCleanup';
 
 export type RocketPosePoint = GpsMapPoint & {
   qX: number;
@@ -369,11 +370,13 @@ export function FcbRocketReplayMap({ eventMarkers, isActive, samples }: FcbRocke
     });
 
     return () => {
+      const glContexts = collectWebglContexts(container);
       resizeObserver.disconnect();
       overlay.finalize();
       overlayRef.current = null;
       map.remove();
       mapRef.current = null;
+      releaseWebglContexts(glContexts);
     };
   }, [bearing, bounds, isActive, samples]);
 

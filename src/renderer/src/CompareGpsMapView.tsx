@@ -9,6 +9,7 @@ import {
   type GpsMapPoint,
   type MapPosition
 } from './gpsMapShared';
+import { collectWebglContexts, releaseWebglContexts } from './webglCleanup';
 
 type CompareMapMode = 'map2d' | 'map3d';
 
@@ -93,11 +94,13 @@ export function CompareGpsMapView({ isActive, mode, tracks }: CompareGpsMapViewP
     });
 
     return () => {
+      const glContexts = collectWebglContexts(container);
       resizeObserver.disconnect();
       overlay.finalize();
       overlayRef.current = null;
       map.remove();
       mapRef.current = null;
+      releaseWebglContexts(glContexts);
     };
   }, [bearing, bounds, isActive, mode, points]);
 

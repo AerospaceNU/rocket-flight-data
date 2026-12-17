@@ -10,6 +10,7 @@ import {
   type GpsMapPoint,
   type MapPosition
 } from './gpsMapShared';
+import { collectWebglContexts, releaseWebglContexts } from './webglCleanup';
 
 // Re-export so the many modules importing these from './GpsMapView' keep working.
 export { SATELLITE_STYLE };
@@ -204,11 +205,13 @@ export function GpsMapView({ isActive, mode, points, eventMarkers }: GpsMapViewP
     });
 
     return () => {
+      const glContexts = collectWebglContexts(container);
       resizeObserver.disconnect();
       overlay.finalize();
       overlayRef.current = null;
       map.remove();
       mapRef.current = null;
+      releaseWebglContexts(glContexts);
     };
   }, [bearing, bounds, eventMarkers, isActive, mode, points]);
 

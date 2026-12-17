@@ -9,6 +9,7 @@ import {
   type ColumnUnit,
   type DisplayUnitSystem
 } from '../../shared/units';
+import { collectWebglContexts, releaseWebglContexts } from './webglCleanup';
 
 type PlotlyTrace = Record<string, unknown>;
 type PlotElement = HTMLElement & {
@@ -230,5 +231,7 @@ export function renderGpsPlot3d(
 export function purgeGpsPlot3d(plotElement: HTMLElement) {
   const element = plotElement as PlotElement;
   element.__gpsPlot3dRenderGeneration = (element.__gpsPlot3dRenderGeneration ?? 0) + 1;
+  const glContexts = collectWebglContexts(plotElement);
   Plotly3D.purge(plotElement);
+  releaseWebglContexts(glContexts);
 }
